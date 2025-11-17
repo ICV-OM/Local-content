@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>🧩 نشاط مطابقة: المحتوى المحلي</title>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(to left, #f9fbfd, #e3f2fd);
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #006c4c;
+    }
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      background-color: #fff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      margin-top: 20px;
+    }
+    .match-item {
+      background-color: #e3fcef;
+      padding: 10px;
+      margin: 10px auto;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 80%;
+      max-width: 500px;
+    }
+    select {
+      padding: 8px;
+      margin-top: 10px;
+      width: 100%;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    label {
+      font-weight: bold;
+      margin-bottom: 5px;
+      display: block;
+      text-align: center;
+    }
+    .result {
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    .start-form {
+      margin-bottom: 30px;
+    }
+    .start-form input {
+      padding: 10px;
+      margin: 5px;
+      width: 200px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    .hidden {
+      display: none;
+    }
+    .correct-answer {
+      color: green;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+    .summary-box {
+      background-color: #f0fff4;
+      padding: 20px;
+      margin-top: 30px;
+      border-radius: 10px;
+      font-size: 18px;
+      line-height: 1.8;
+    }
+    .download-btn {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background-color: #00897b;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧩 نشاط مطابقة: طابق المفهوم بالتأثير</h1>
+
+  <div class="start-form" id="startForm">
+    <input type="text" id="playerName" placeholder="اسم المستخدم">
+    <input type="text" id="playerOrg" placeholder="الجهة / القسم">
+    <br>
+    <button onclick="startGame()">ابدأ النشاط</button>
+  </div>
+
+  <div id="gameArea" class="hidden">
+    <div class="info-bar">
+      <div>👤 <span id="displayName"></span> | 🏢 <span id="displayOrg"></span></div>
+      <div>⏱ الوقت المتبقي: <span id="timer">2:00</span> | ⭐ النقاط: <span id="totalScore">0</span></div>
+    </div>
+
+    <form id="matchForm">
+      <div class="container" id="stageContainer"></div>
+      <button type="button" onclick="checkStageAnswers()">🔍 تحقق من هذه المرحلة</button>
+      <div id="result" class="result"></div>
+    </form>
+
+    <div id="finalSummary" class="summary-box hidden"></div>
+  </div>
+
+  <script>
+    let timer;
+    let timeLeft = 120;
+    let currentStage = 0;
+    let totalScore = 0;
+    let playerName = "";
+    let playerOrg = "";
+
+    const stages = [
+      {
+        question: [
+          { text: "شراء من شركة أجنبية", correct: "b", options: ["خلق وظائف محلية", "خروج الأموال من الاقتصاد", "استخدام الموارد الوطنية"] },
+          { text: "دعم الشركات الصغيرة والمتوسطة", correct: "a", options: ["يرفع نسبة المحتوى المحلي", "لا يغير شيء", "يؤدي للاستيراد"] },
+          { text: "شراء منتج عماني", correct: "b", options: ["خروج العملة الأجنبية", "خلق وظائف محلية", "يضعف الاقتصاد"] },
+          { text: "المحتوى المحلي", correct: "a", options: ["استخدام الموارد والخبرات الوطنية", "الاعتماد على الخارج", "ارتفاع التكاليف"] }
+        ]
+      },
+      {
+        question: [
+          { text: "المشتريات المحلية", correct: "b", options: ["تخفيض الجودة", "تحفيز السوق المحلي", "خسارة الوقت"] },
+          { text: "الاعتماد على المنتج الوطني", correct: "c", options: ["زيادة الاستيراد", "ارتفاع المخاطر", "تقليل البطالة"] },
+          { text: "الشركات الأجنبية", correct: "a", options: ["تحويل الأرباح للخارج", "تقوية السوق", "دعم التدريب المحلي"] },
+          { text: "تشجيع الاستثمار المحلي", correct: "b", options: ["رفع التكاليف", "نمو الناتج المحلي", "فقدان الكفاءة"] }
+        ]
+      }
+    ];
+
+    function startGame() {
+      playerName = document.getElementById("playerName").value;
+      playerOrg = document.getElementById("playerOrg").value;
+      if (!playerName || !playerOrg) {
+        alert("يرجى إدخال اسم المستخدم والجهة.");
+        return;
+      }
+      document.getElementById("displayName").textContent = playerName;
+      document.getElementById("displayOrg").textContent = playerOrg;
+      document.getElementById("startForm").classList.add("hidden");
+      document.getElementById("gameArea").classList.remove("hidden");
+      loadStage();
+      startTimer();
+    }
+
+    function startTimer() {
+      updateTimerDisplay();
+      timer = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          alert("انتهى الوقت! سيتم عرض نتيجتك.");
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      document.getElementById("timer").textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+    }
+
+    function loadStage() {
+      const container = document.getElementById("stageContainer");
+      container.innerHTML = "";
+      const stage = stages[currentStage];
+      stage.question.forEach((item, index) => {
+        const div = document.createElement("div");
+        div.className = "match-item";
+        const label = document.createElement("label");
+        label.textContent = `${index + 1}. ${item.text}`;
+        const select = document.createElement("select");
+        select.name = `match${index}`;
+        select.dataset.correct = item.correct;
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "-- اختر التأثير --";
+        select.appendChild(defaultOption);
+        item.options.forEach((opt, i) => {
+          const option = document.createElement("option");
+          option.value = String.fromCharCode(97 + i);
+          option.textContent = opt;
+          select.appendChild(option);
+        });
+        div.appendChild(label);
+        div.appendChild(select);
+        container.appendChild(div);
+      });
+    }
+
+    function checkStageAnswers() {
+      const selects = document.querySelectorAll("#stageContainer select");
+      let stageScore = 0;
+      selects.forEach(select => {
+        if (select.value === select.dataset.correct) {
+          stageScore++;
+        }
+      });
+      totalScore += stageScore;
+      document.getElementById("totalScore").textContent = totalScore;
+
+      const resultBox = document.getElementById("result");
+      resultBox.innerHTML = `⭐ نقاط هذه المرحلة: ${stageScore} / ${selects.length}`;
+      resultBox.style.color = stageScore === selects.length ? "green" : "orange";
+
+      if (currentStage < stages.length - 1) {
+        const nextBtn = document.createElement("button");
+        nextBtn.textContent = "التالي ⏭ المرحلة التالية";
+        nextBtn.onclick = () => {
+          resultBox.innerHTML = "";
+          currentStage++;
+          loadStage();
+          nextBtn.remove();
+        };
+        resultBox.appendChild(document.createElement("br"));
+        resultBox.appendChild(nextBtn);
+      } else {
+        setTimeout(endGame, 2000);
+      }
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      document.getElementById("stageContainer").innerHTML = `<h2>🏆 المجموع النهائي: ${totalScore} نقطة</h2>`;
+      document.querySelector("button[onclick='checkStageAnswers()']").style.display = "none";
+
+      const summary = document.getElementById("finalSummary");
+      summary.innerHTML = `
+        <h3>👤 اسم المستخدم: ${playerName}</h3>
+        <h3>🏢 الجهة / القسم: ${playerOrg}</h3>
+        <h3>🏅 الدرجة النهائية: ${totalScore} نقطة</h3>
+        <button class="download-btn" onclick="window.print()">📄 تحميل النتيجة كصورة</button>
+      `;
+      summary.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
